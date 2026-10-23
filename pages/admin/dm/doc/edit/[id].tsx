@@ -1,13 +1,15 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { BookOutlined } from '@ant-design/icons';
 import { useParams } from "react-router-dom";
-import { Drawer, Empty, Spin, Splitter } from "antd";
-import { BaseTinyMCE, BaseTree, FaFlexRestLayout, PageLoading, ThemeLayoutContext, useApiLoading } from "@fa/ui";
+import { Drawer, Empty, Spin, Splitter, Typography, theme } from "antd";
+import { BaseTinyMCE, BaseTree, FaFlexRestLayout, PageLoading, useApiLoading } from "@fa/ui";
 import type { Dm } from "@/types";
 import { docApi, docChapterApi, docChapterDetailApi } from "@/services";
 import { DocLayout } from "@features/fa-doc-pages/layout";
 import { isNil } from "lodash";
 import DocChapterModal from "./modal/DocChapterModal";
 import DocChapterHisList from "./cube/DocChapterHisList";
+import './editor.scss';
 
 
 /**
@@ -15,9 +17,9 @@ import DocChapterHisList from "./cube/DocChapterHisList";
  * @author xu.pengfei
  * @date 2023/6/30 17:06
  */
-export default function index() {
+export default function DocEditorPage() {
   const {id} = useParams()
-  const {themeDark} = useContext(ThemeLayoutContext)
+  const {token} = theme.useToken()
   const ref = useRef<any>()
 
   const hasChangeRef = useRef(false) // 是否有内容更新，关闭浏览器之前做提醒判断
@@ -116,21 +118,60 @@ export default function index() {
   if (loading) return <PageLoading />
   if (doc === undefined) return <Empty description="文档不存在或无访问权限"/>
 
-  const htmlBgColor = themeDark ? '#222f3e' : '#F1F1F1';
-  const bodyBgColor = themeDark ? '#08202f' : '#FFFFFF';
-
-  let content_style = `html {background:${htmlBgColor};} `;
-  content_style += ` body { font-family:"Microsoft YaHei", "Helvetica Neue", "PingFang SC"; font-size:14px; line-height: 1.2; width: 800px; margin: 12px auto; background: ${bodyBgColor}; padding: 12px; border-radius: 4px; } `
-  content_style += ' img {max-width: 800px; height: auto;} '
-  content_style += ' video {max-width: 800px; height: auto;} '
+  const content_style = `
+    html { background: ${token.colorBgLayout}; }
+    body {
+      box-sizing: border-box;
+      width: calc(100% - 24px);
+      max-width: 860px;
+      min-height: calc(100vh - 24px);
+      margin: 12px auto;
+      padding: 24px 32px;
+      color: ${token.colorText};
+      background: ${token.colorBgContainer};
+      border: 1px solid ${token.colorBorderSecondary};
+      border-radius: 10px;
+      font-family: "Microsoft YaHei", "Helvetica Neue", "PingFang SC", sans-serif;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+    img, video { max-width: 100%; height: auto; }
+    .mce-content-body table {
+      max-width: 100%;
+      margin: 16px 0;
+      border-collapse: collapse;
+      border-spacing: 0;
+    }
+    .mce-content-body table th, .mce-content-body table td {
+      padding: 6px 10px;
+      border: 1px solid ${token.colorBorderSecondary};
+      vertical-align: top;
+      line-height: 1.6;
+    }
+    .mce-content-body table th, .mce-content-body table thead td {
+      background: ${token.colorFillAlter};
+      font-weight: 600;
+      text-align: left;
+    }
+    .mce-content-body table th p, .mce-content-body table td p { margin: 0; }
+    .mce-content-body table th p + p, .mce-content-body table td p + p { margin-top: 4px; }
+    @media (max-width: 600px) { body { padding: 16px; } }
+  `;
 
   return (
     <DocLayout doc={doc}>
-      <div className="fa-full-content">
-        <Splitter>
+      <div className="fa-full-content doc-editor-page" aria-busy={fetching}>
+        <Splitter className="doc-editor-layout">
           {/* 左侧面板 */}
-          <Splitter.Panel defaultSize={200} min={200} max={400}>
+          <Splitter.Panel defaultSize={240} min={220} max={400} collapsible>
+            <aside className="doc-editor-sidebar">
+              <div className="doc-editor-sidebar-heading">
+                <BookOutlined aria-hidden />
+                <Typography.Text strong>文档目录</Typography.Text>
+              </div>
             <BaseTree
+              className="doc-editor-tree"
+              bodyStyle={{ flex: 1, minHeight: 0, height: 'auto' }}
               // showRoot
               rootName="全部"
               showOprBtn
@@ -145,13 +186,16 @@ export default function index() {
               }}
               selectedKeys={docChapter ? [docChapter.id] : []}
               showTips
+              tips="右键可新增、编辑或删除章节"
               extraEffectArgs={[id]}
             />
+            </aside>
           </Splitter.Panel>
 
           {/* 右侧编辑面板 */}
           <Splitter.Panel>
-            <div className="fa-flex-column fa-full fa-p12 fa-flex-column">
+            <main className="doc-editor-workspace">
+              <section className="doc-editor-body" aria-label="章节编辑区">
             {docChapterDetail && (
               <FaFlexRestLayout>
                 {docChapterDetail && !fetching && (
@@ -162,14 +206,16 @@ export default function index() {
                     onChange={handleContentChange}
                     onSave={handleSave}
                     editorInit={{
-                      toolbar: 'save blocks fontsize fontfamily bold italic underline blockquote lineheight alignleft aligncenter alignright alignjustify anchor forecolor bullist numlist table link image media charmap emoticons codesample code fullscreen insertdatetime faHis help',
+                      toolbar: 'save faHis | blocks fontfamily fontsize | bold italic underline forecolor | alignleft aligncenter alignright alignjustify | bullist numlist blockquote lineheight | link image media table | anchor charmap emoticons codesample code fullscreen insertdatetime help',
+                      toolbar_mode: 'sliding',
+                      resize: false,
                       content_style,
                       setup: (editor: any) => {
                         // console.log('setup', editor)
                         /* 历史版本 */
                         editor.ui.registry.addButton('faHis', {
                           text: '历史版本',
-                          tooltip: '插入当前时间',
+                          tooltip: '查看和恢复历史版本',
                           onAction: () => {
                             setHisOpen(true)
                           }
@@ -186,12 +232,17 @@ export default function index() {
               </FaFlexRestLayout>
             )}
 
-            {isNil(docChapterDetail) && <Empty description="请选择右侧章节进行编辑"/>}
-            </div>
+            {isNil(docChapterDetail) && (
+              <div className="doc-editor-empty">
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请选择左侧章节开始编辑" />
+              </div>
+            )}
+              </section>
+            </main>
           </Splitter.Panel>
         </Splitter>
 
-        {fetching && <div className="fa-full-content fa-flex-center" style={{ zIndex: 9999, cursor: 'wait', background: 'EEEEEE4C' }}><Spin size="large"/></div>}
+        {fetching && <output className="doc-editor-loading" aria-label="正在加载章节"><Spin size="large"/></output>}
 
         {/* Doc His */}
         <Drawer open={hisOpen} onClose={() => setHisOpen(false)} size={900} title="查看历史版本">

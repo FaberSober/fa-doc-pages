@@ -1,11 +1,13 @@
-import React, { useContext, useEffect, useState } from 'react';
+import { cloneElement, type MouseEvent, useContext, useEffect, useState } from 'react';
+import { FileTextOutlined } from '@ant-design/icons';
 import { get } from 'lodash';
-import { Form, Input } from 'antd';
+import { Form, Input, Typography } from 'antd';
 import { DragModal, type DragModalProps, FaUtils, useApiLoading } from '@fa/ui';
 import { docChapterApi as api } from '@/services';
 import type { Admin } from '@/types';
 import {DocChapterCascade} from "@features/fa-doc-pages/components";
 import {DocLayoutContext} from "@features/fa-doc-pages/layout/doc/DocLayout";
+import './DocChapterModal.scss';
 
 
 const serviceName = '章节';
@@ -79,22 +81,32 @@ export default function DocChapterModal({ children, parentId, title, record, ...
   const loading = useApiLoading([api.getUrl('save'), api.getUrl('update')]);
   return (
     <span>
-      <span onClick={showModal}>{children}</span>
+      {children && cloneElement(children, {
+        onClick: (event: MouseEvent) => {
+          children.props.onClick?.(event);
+          if (!event.isPropagationStopped()) showModal();
+        },
+      })}
       <DragModal
-        title={title}
+        title={<span className="doc-chapter-modal-title"><FileTextOutlined aria-hidden />{title || (record ? '编辑章节' : '新增章节')}</span>}
         open={open}
         onOk={() => form.submit()}
         confirmLoading={loading}
         onCancel={() => setOpen(false)}
-        width={700}
+        width={520}
+        okText={record ? '保存修改' : '创建章节'}
         {...props}
+        rootClassName={`doc-chapter-modal ${props.rootClassName || ''}`}
       >
-        <Form form={form} onFinish={onFinish}>
-          <Form.Item name="parentId" label="上级节点" rules={[{ required: true }]} {...FaUtils.formItemFullLayout}>
-            <DocChapterCascade showRoot />
+        <Form form={form} layout="vertical" onFinish={onFinish}>
+          <Typography.Paragraph type="secondary" className="doc-chapter-modal-description">
+            {record ? '调整章节名称或所在目录。' : '为文档添加章节，并选择它在目录中的位置。'}
+          </Typography.Paragraph>
+          <Form.Item name="parentId" label="上级章节" rules={[{ required: true, message: '请选择上级章节' }]}>
+            <DocChapterCascade showRoot placeholder="选择上级章节，根节点表示顶级章节" />
           </Form.Item>
-          <Form.Item name="name" label="名称" rules={[{ required: true }]} {...FaUtils.formItemFullLayout}>
-            <Input />
+          <Form.Item name="name" label="章节名称" rules={[{ required: true, message: '请输入章节名称' }]}>
+            <Input placeholder="例如：快速开始" allowClear autoFocus />
           </Form.Item>
         </Form>
       </DragModal>

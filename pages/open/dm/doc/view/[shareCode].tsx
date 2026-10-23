@@ -1,4 +1,5 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { AlignLeftOutlined, BookOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from "react-router-dom";
 import type { Dm } from "@/types";
 import { docApi, docChapterApi, docChapterDetailApi } from "@/services";
@@ -11,8 +12,8 @@ import { ConfigLayoutContext } from "@/layout";
 import { isNil } from "lodash";
 import { FaToc, FaRichHtmlImgPreview } from '@/components'
 import { isMobile } from "react-device-detect";
-import { DocFooterInfo, DocFooterNav } from "@features/fa-doc-pages/components";
-import '@features/fa-doc-pages/components/style/docview.scss'
+import { DocFooterNav } from "@features/fa-doc-pages/components";
+import '@features/fa-doc-pages/components/style/reader.scss'
 
 
 /**
@@ -21,7 +22,7 @@ import '@features/fa-doc-pages/components/style/docview.scss'
  * @author xu.pengfei
  * @date 2023/6/30 17:06
  */
-export default function index() {
+export default function PublicDocReaderPage() {
   const { themeDark, setThemeDark } = useContext(ThemeLayoutContext);
 
   const refTree = useRef<any>()
@@ -34,7 +35,7 @@ export default function index() {
   const [doc, setDoc] = useState<Dm.Doc>()
   const [docChapter, setDocChapter] = useState<Dm.DocChapter>();
   const [docChapterDetail, setDocChapterDetail] = useState<Dm.DocChapterDetail>();
-  // 复用左侧目录已加载的章节树，供上下两个章节导航使用，避免重复请求
+  // 复用左侧目录已加载的章节树，避免章节导航重复请求
   const [chapterTree, setChapterTree] = useState<Fa.TreeNode<Dm.DocChapter>[]>();
 
   const loading = useApiLoading(docApi.getUrl(`outGetByShareCode/${shareCode}`))
@@ -119,29 +120,26 @@ export default function index() {
     <DocLayout doc={doc}>
       <Helmet title={`${doc.name} | ${systemConfig.title}`} />
 
-      <div className="fa-full-content fa-flex-column">
-        <div className="fa-p12 fa-border-b fa-flex-row-center">
-          <div className="h1">{doc.name}</div>
-          <div className="fa-flex-1" />
-          <Switch checkedChildren="暗色" unCheckedChildren="亮色" checked={themeDark} onChange={setThemeDark} />
-        </div>
+      <div className="fa-full-content doc-reader-page doc-public-page">
+        <header className="doc-public-header">
+          <BookOutlined aria-hidden />
+          <strong className="doc-public-title" title={doc.name}>{doc.name}</strong>
+          <Switch aria-label="切换亮暗主题" checkedChildren="暗色" unCheckedChildren="亮色" checked={themeDark} onChange={setThemeDark} />
+        </header>
 
-        <FaFlexRestLayout>
-          <Splitter>
-            {/* 左侧面板 */}
-            <Splitter.Panel defaultSize={200} min={200} max={400}>
-              <div className="fa-full fa-flex-column">
-                <div className="fa-p12 fa-border-b">目录</div>
+        <div className="doc-public-body">
+          <Splitter className="doc-reader-layout">
+            <Splitter.Panel defaultSize={232} min={200} max={340}>
+              <aside className="doc-reader-sidebar" aria-label="文档目录">
+                <div className="doc-reader-identity"><h2>章节目录</h2></div>
                 <FaFlexRestLayout>
                   <BaseTree
                     ref={refTree}
-                    // showRoot
                     rootName="全部"
                     showOprBtn={false}
                     showTopBtn={false}
                     onSelect={onTreeSelect}
                     onGetTree={setChapterTree}
-                    // 自定义配置
                     serviceName="章节"
                     serviceApi={{
                       ...docChapterApi,
@@ -153,55 +151,60 @@ export default function index() {
                   />
                 </FaFlexRestLayout>
 
-                <div className="fa-p12 fa-border-t fa-normal">
-                  <div>创建用户：{doc.crtName}</div>
-                  <div>创建时间：{doc.crtTime}</div>
-                </div>
-              </div>
+                <dl className="doc-reader-meta">
+                  <div><dt>创建者</dt><dd title={doc.crtName}>{doc.crtName || '—'}</dd></div>
+                  <div><dt>创建时间</dt><dd title={doc.crtTime}>{doc.crtTime || '—'}</dd></div>
+                </dl>
+              </aside>
             </Splitter.Panel>
 
-            {/* 右侧编辑面板 */}
             <Splitter.Panel>
-              <div className="fa-flex-row fa-full fa-relative fa-text">
-              <div id='fa-doc-div' className="fa-full-content fa-scroll-auto-y fa-flex-column-center">
-                <h1 id='fa-doc-title' style={{marginRight: 200}}>{docChapter?.name}</h1>
-
-                <div style={{ width: 800, marginRight: 200 }}>
-                  <DocFooterNav
-                    shareCode={shareCode}
-                    docChapterId={docChapter?.id}
-                    chapterTree={chapterTree}
-                    parentChapterTree
-                    onClickItem={handleClickDocChapter}
-                  />
+              <main className="doc-reader-workspace">
+                <div className="doc-reader-content">
+                  <div id="fa-doc-div" className="doc-reader-scroll">
+                    <div className="doc-reader-paper">
+                      {docChapter ? (
+                        <>
+                          <header className="doc-reader-chapter-header"><h1 id="fa-doc-title">{docChapter.name}</h1></header>
+                          {docChapterDetail && (
+                            <>
+                              <article
+                                className="doc-reader-article line-numbers"
+                                id={`fa-doc-main-${docChapterDetail.id}`}
+                                dangerouslySetInnerHTML={{__html: docChapterDetail.content}}
+                              />
+                              <footer className="doc-public-update">
+                                <span>{docChapterDetail.updName || '—'}</span>
+                                <span>更新于 {docChapterDetail.updTime || '—'}</span>
+                              </footer>
+                              <nav className="doc-reader-chapter-nav" aria-label="章节切换">
+                                <DocFooterNav
+                                  shareCode={shareCode}
+                                  docChapterId={docChapter.id}
+                                  chapterTree={chapterTree}
+                                  parentChapterTree
+                                  onClickItem={handleClickDocChapter}
+                                />
+                              </nav>
+                            </>
+                          )}
+                        </>
+                      ) : <div className="doc-reader-empty"><Empty description="请选择左侧章节开始阅读" /></div>}
+                    </div>
+                  </div>
+                  <aside className="doc-reader-toc" aria-label="本页目录">
+                    <div className="doc-reader-toc-heading"><AlignLeftOutlined /><span>本页目录</span></div>
+                    <div className="doc-reader-toc-body">
+                      {docChapterDetail ? <FaToc parentDomId="fa-doc-div" domId={`fa-doc-main-${docChapterDetail.id}`} /> : <span className="doc-reader-toc-placeholder">选择章节后查看</span>}
+                    </div>
+                  </aside>
                 </div>
-
-                {docChapterDetail && <div className="line-numbers" id={`fa-doc-main-${docChapterDetail.id}`} style={{ width: 800, marginRight: 200 }} dangerouslySetInnerHTML={{__html: docChapterDetail.content}} />}
-
-                <div style={{ width: 800, marginRight: 200 }}>
-                  <DocFooterInfo docChapterDetail={docChapterDetail} />
-                  <DocFooterNav
-                    shareCode={shareCode}
-                    docChapterId={docChapter?.id}
-                    chapterTree={chapterTree}
-                    parentChapterTree
-                    onClickItem={handleClickDocChapter}
-                  />
-                </div>
-
+                {docChapterDetail && <FaRichHtmlImgPreview domId={`fa-doc-main-${docChapterDetail.id}`} />}
                 {docChapterDetail && <FloatButton.BackTop target={() => document.getElementById('fa-doc-div')!} />}
-              </div>
-
-              <div style={{position: 'fixed', top: 60, right: 20, width: 200, bottom: 12}}>
-                {docChapterDetail && <FaToc parentDomId="fa-doc-div" domId={`fa-doc-main-${docChapterDetail.id}`} />}
-              </div>
-
-              {/* img 图片预览 */}
-              {docChapterDetail && <FaRichHtmlImgPreview domId={`fa-doc-main-${docChapterDetail.id}`} />}
-              </div>
+              </main>
             </Splitter.Panel>
           </Splitter>
-        </FaFlexRestLayout>
+        </div>
       </div>
     </DocLayout>
   )
