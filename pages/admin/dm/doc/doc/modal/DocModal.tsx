@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { get } from 'lodash';
 import { Button, Form, Input } from 'antd';
-import {EditOutlined, PlusOutlined} from "@ant-design/icons";
-import {DragModal, FaHref, FaUtils, type CommonModalProps, BaseBoolRadio, useApiLoading} from '@fa/ui';
+import {PlusOutlined} from "@ant-design/icons";
+import {DragModal, FaUtils, type CommonModalProps, BaseBoolRadio, useApiLoading} from '@fa/ui';
 import { docApi as api } from '@/services';
 import type { Dm } from '@/types';
 
@@ -70,7 +70,11 @@ export default function DocModal({ children, title, record, fetchFinish, addBtn,
       <span onClick={showModal}>
         {children}
         {addBtn && <Button icon={<PlusOutlined />} type="primary">新增</Button>}
-        {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+        {editBtn && (
+          <Button className="fa-table-row-action" type="text" size="small">
+            编辑
+          </Button>
+        )}
       </span>
       <DragModal
         title={title}

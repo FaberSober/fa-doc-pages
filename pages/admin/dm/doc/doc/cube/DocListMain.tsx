@@ -1,7 +1,8 @@
-import React, {useContext} from 'react';
-import { BookOutlined, DeleteOutlined, DownloadOutlined, EyeOutlined, PlusOutlined, SearchOutlined, UsergroupAddOutlined } from '@ant-design/icons';
+import { useContext } from 'react';
+import { DeleteOutlined, DownloadOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Avatar, Button, Form, Input, Space, Tooltip } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseDrawer, BaseTableUtils, BizUserSelect, clearForm, type FaberTable, FaHref, FaUtils, type SelectedUser, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseDrawer, BaseTableUtils, BizUserSelect, clearForm, type FaberTable, FaUtils, type SelectedUser, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns } from '@features/fa-admin-pages/components';
 import type { Fa } from '@fa/ui';
 import { docApi as api, docUserApi, fileSaveApi } from '@/services';
 import type {Dm} from '@/types';
@@ -113,17 +114,20 @@ export default function DocListMain({queryApi}: DocListMainProps) {
         title: '操作',
         dataIndex: 'menu',
         render: (_, r) => (
-          <Space>
-            <FaHref onClick={() => handleOpenBookView(r)} icon={<EyeOutlined/>} text="查看"/>
-            <FaHref onClick={() => handleOpenBookEdit(r)} icon={<BookOutlined/>} text="编写"/>
-            <BaseDrawer title="文档用户列表" triggerDom={<FaHref icon={<UsergroupAddOutlined/>} text="用户"/>}>
+          <Space size={2}>
+            <Button className="fa-table-row-action" type="text" size="small" onClick={() => handleOpenBookView(r)}>查看</Button>
+            <Button className="fa-table-row-action" type="text" size="small" onClick={() => handleOpenBookEdit(r)}>编写</Button>
+            <BaseDrawer
+              title="文档用户列表"
+              triggerDom={<Button className="fa-table-row-action" type="text" size="small">用户</Button>}
+            >
               <DocUserList doc={r}/>
             </BaseDrawer>
             <DocModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList}/>
-            <AuthDelBtn handleDelete={() => handleDelete(r.id)}/>
+            <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)}/>
           </Space>
         ),
-        width: 280,
+        width: 264,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
@@ -132,36 +136,40 @@ export default function DocListMain({queryApi}: DocListMainProps) {
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-bg-white">
-      <div style={{display: 'flex', alignItems: 'center', position: 'relative', padding: 8}}>
-        <div className="fa-h3">{serviceName}管理</div>
-        <div style={{flex: 1, display: 'flex', justifyContent: 'flex-end'}}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="name" label="文档名称">
-              <Input placeholder="请输入文档名称" allowClear style={{width: 170}}/>
-            </Form.Item>
-            <Form.Item name="shareCode" label="分享码">
-              <Input placeholder="请输入分享码" allowClear style={{width: 170}}/>
-            </Form.Item>
-            <Form.Item name="isPublic" label="是否公开">
-              <BaseBoolSelector placeholder="请选择是否公开" allowClear style={{width: 170}}/>
-            </Form.Item>
+    <CompactSystemList
+      title={serviceName + '管理'}
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="name" label="文档名称">
+            <Input placeholder="请输入文档名称" allowClear/>
+          </Form.Item>
+          <Form.Item name="shareCode" label="分享码">
+            <Input placeholder="请输入分享码" allowClear/>
+          </Form.Item>
+          <Form.Item name="isPublic" label="是否公开">
+            <BaseBoolSelector placeholder="请选择是否公开" allowClear/>
+          </Form.Item>
 
-            <Space>
-              <Button htmlType="submit" loading={loading} icon={<SearchOutlined/>}>查询</Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-              <DocModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList}/>
-              <Button loading={exporting} icon={<DownloadOutlined/>} onClick={fetchExportExcel}>导出</Button>
-            </Space>
-          </Form>
-        </div>
-      </div>
-
+          <Space wrap>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined/>}>查询</Button>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
       <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Space className="fa-system-list-top-actions" wrap>
+            <DocModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList}/>
+            <Button loading={exporting} icon={<DownloadOutlined/>} onClick={fetchExportExcel}>导出</Button>
+          </Space>
+        }
         rowKey="id"
         biz={biz}
-        columns={genColumns()}
-        pagination={paginationProps}
+        columns={compactSystemColumns(genColumns(), ['viewNum', 'viewChapterNum'])}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         onChange={handleTableChange}
@@ -181,6 +189,6 @@ export default function DocListMain({queryApi}: DocListMainProps) {
           </Space>
         )}
       />
-    </div>
+    </CompactSystemList>
   );
 }
