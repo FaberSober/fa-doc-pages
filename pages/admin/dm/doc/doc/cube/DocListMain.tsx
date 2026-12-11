@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { DeleteOutlined, DownloadOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Avatar, Button, Form, Input, Space, Tooltip } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseDrawer, BaseTableUtils, BizUserSelect, clearForm, type FaberTable, FaUtils, type SelectedUser, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseDrawer, BaseTableUtils, BizUserSelect, clearForm, type FaberTable, FaUtils, type SelectedUser, useDelete, useExport, useTableQueryParams } from '@fa/ui';
 import { CompactSystemList, compactSystemColumns } from '@features/fa-admin-pages/components';
 import type { Fa } from '@fa/ui';
 import { docApi as api, docUserApi, fileSaveApi } from '@/services';
@@ -115,11 +115,11 @@ export default function DocListMain({queryApi}: DocListMainProps) {
         dataIndex: 'menu',
         render: (_, r) => (
           <Space size={2}>
-            <Button className="fa-table-row-action" type="text" size="small" onClick={() => handleOpenBookView(r)}>查看</Button>
-            <Button className="fa-table-row-action" type="text" size="small" onClick={() => handleOpenBookEdit(r)}>编写</Button>
+            <TableActionButton onClick={() => handleOpenBookView(r)}>查看</TableActionButton>
+            <TableActionButton onClick={() => handleOpenBookEdit(r)}>编写</TableActionButton>
             <BaseDrawer
               title="文档用户列表"
-              triggerDom={<Button className="fa-table-row-action" type="text" size="small">用户</Button>}
+              triggerDom={<TableActionButton>用户</TableActionButton>}
             >
               <DocUserList doc={r}/>
             </BaseDrawer>

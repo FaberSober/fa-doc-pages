@@ -1,7 +1,7 @@
 import React, {useEffect} from 'react';
 import {EyeOutlined, ReloadOutlined} from '@ant-design/icons';
 import {Button, Drawer, Form, Input, Space} from 'antd';
-import {AuthDelBtn, BaseBizTable, BaseTableUtils, type FaberTable, FaFlexRestLayout, FaHref, FaUtils, useDelete, useTableQueryParams, useViewItem} from '@fa/ui';
+import { TableActionButton,AuthDelBtn, BaseBizTable, BaseTableUtils, type FaberTable, FaFlexRestLayout, FaUtils, useDelete, useTableQueryParams, useViewItem} from '@fa/ui';
 import {docChapterHisApi, docChapterHisApi as api, docChapterHisDetailApi} from '@/services';
 import type {Dm} from '@/types';
 import {FaToc} from "@features/fa-admin-pages/components";
@@ -76,7 +76,7 @@ export default function DocChapterHisList({chapterId, onRestoreTo}: DocChapterHi
         dataIndex: 'menu',
         render: (_, r) => (
           <Space>
-            <FaHref icon={<EyeOutlined />} text="查看" onClick={() => showHis(r)} />
+            <TableActionButton icon={<EyeOutlined />} onClick={() => showHis(r)}>查看</TableActionButton>
             <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
