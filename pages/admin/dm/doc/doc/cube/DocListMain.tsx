@@ -126,7 +126,7 @@ export default function DocListMain({queryApi}: DocListMainProps) {
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)}/>
           </Space>
         ),
-        width: 264,
+        width: 200,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
