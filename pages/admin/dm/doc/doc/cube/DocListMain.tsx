@@ -1,7 +1,7 @@
 import { useContext } from 'react';
-import { DeleteOutlined, DownloadOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Avatar, Button, Form, Input, Space, Tooltip } from 'antd';
-import { TableActionButton, AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseDrawer, BaseTableUtils, BizUserSelect, clearForm, type FaberTable, FaUtils, type SelectedUser, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseDrawer, BaseTableUtils, BizUserSelect, clearForm, type FaberTable, FaUtils, type SelectedUser, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import { CompactSystemList, compactSystemColumns } from '@features/fa-admin-pages/components';
 import type { Fa } from '@fa/ui';
 import { docApi as api, docUserApi, fileSaveApi } from '@/services';
@@ -33,7 +33,6 @@ export default function DocListMain({queryApi}: DocListMainProps) {
     useTableQueryParams<Dm.Doc>(queryApi, {}, serviceName)
 
   const [handleDelete] = useDelete<number>(api.remove, fetchPageList, serviceName)
-  const [exporting, fetchExportExcel] = useExport(api.exportExcel, queryParams)
 
   function handleOpenBookView(r: Dm.Doc) {
     const url = `/admin/dm/doc/view/${r.id}`
@@ -163,7 +162,7 @@ export default function DocListMain({queryApi}: DocListMainProps) {
         topBtns={
           <Space className="fa-system-list-top-actions" wrap>
             <DocModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList}/>
-            <Button loading={exporting} icon={<DownloadOutlined/>} onClick={fetchExportExcel}>导出</Button>
+            <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
           </Space>
         }
         rowKey="id"
