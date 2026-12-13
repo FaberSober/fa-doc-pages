@@ -1,8 +1,7 @@
 import { useContext } from 'react';
 import { DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Avatar, Button, Form, Input, Space, Tooltip } from 'antd';
-import { TableActionButton, AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseDrawer, BaseTableUtils, BizUserSelect, clearForm, type FaberTable, FaUtils, type SelectedUser, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
-import { CompactSystemList, compactSystemColumns } from '@features/fa-admin-pages/components';
+import { CompactSystemList, compactSystemColumns, TableActionButton, AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseDrawer, BaseTableUtils, BizUserSelect, clearForm, type FaberTable, FaUtils, type SelectedUser, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import type { Fa } from '@fa/ui';
 import { docApi as api, docUserApi, fileSaveApi } from '@/services';
 import type {Dm} from '@/types';
