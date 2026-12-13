@@ -8,8 +8,8 @@
 | 1 | @fa/ui | BaseTiptap 基础编辑器组件 | 封装 MIT 版 Tiptap 核心编辑能力、Antd 紧凑格式工具栏、图片/粘贴/拖拽上传、字数统计与 value/onChange/onSave/ref 接口 | 本期开发 | ✅已完成 |
 | 2 | fa-doc-pages | 文档编辑页接入 BaseTiptap | 在 /admin/dm/doc/edit/:id 替换 TinyMCE，打通实时本页目录大纲、保存状态流转、历史版本恢复、历史 HTML 兼容回显与查看页一致渲染 | 本期开发 | ✅已完成 |
 | 3 | @fa/ui | Notion 风格编辑增强 | 支持 / 斜杠命令菜单、划词 BubbleMenu 悬浮格式条、任务列表、Callout 提示块与表格快捷操作条 | 本期开发 | ✅已完成 |
-| 4 | @fa/ui & fa-doc-pages | Word 风格视图与 DOCX 导入导出 | 支持流式/Word A4 纸张视图切换（本地偏好记忆），以及基于开源方案的 .docx 导入与导出 | 本期开发 | ❌未开始 |
-| 5 | fa-admin-pages | 业务弹窗替换与 TinyMCE 清理 | 将 NoticeModal、SysNewsModal 与示例页切换至 BaseTiptap（精简模式），并移除 TinyMCE 依赖与静态资源 | 未来规划 | ❌未开始 |
+| 4 | @fa/ui & fa-doc-pages | Word 风格视图与 DOCX 导入导出 | 支持流式/Word A4 纸张视图切换（本地偏好记忆），以及基于开源方案的 .docx 导入与导出 | 本期开发 | ⏸️已暂停 |
+| 5 | fa-admin-pages | 业务弹窗替换与 TinyMCE 清理 | 将 NoticeModal、SysNewsModal 与示例页切换至 BaseTiptap（精简模式），并移除 TinyMCE 依赖与静态资源 | 本期开发 | ✅已完成 |
 | 6 | fa-doc | 章节编辑风格持久化 | 扩展 dm_doc_chapter.editor_mode 与 dm_doc_chapter_detail.ext_config，支持按章节固化风格并在查看页还原 | 未来规划 | ❌未开始 |
 
 ## 1. BaseTiptap 基础编辑器组件
@@ -63,8 +63,12 @@
   - 输入 `/` 弹出 11 项斜杠命令菜单，输入 `callout` 或 `/todo` 可过滤并按回车/点击插入 `.fa-tiptap-callout` 提示块及 `ul[data-type="taskList"]` 任务列表。
   - 划词选中文本弹出 `.fa-tiptap-bubble` 悬浮格式条；光标进入表格单元格弹出表格快捷浮动操作条（插行/插列/删表）。
   - 全程控制台无 JS 报错或 tippy 冲突警告。
+- **编号 5（业务弹窗替换与 TinyMCE 清理）实测**：
+  - `NoticeModal`（`/admin/system/base/notice`）与 `SysNewsModal`（`/admin/system/base/sysNews`）已切换为 `.fa-tiptap.is-simple` 精简模式（单行工具栏 `34.67px`，无字体/字号/代码块/状态栏），可正常输入文字且控制台无报错。
+  - 已删除 `BaseTinyMCE.tsx`、`public/plugins/tinymce` 静态目录并移除 `@tinymce/tinymce-react` 依赖（`pnpm install` 同步清理），回归 `/admin/dm/doc/edit/1` `full` 模式正常，无任何 404/JS 报错。
 
 ## 人工验证结果
 
 - 用户已在 `/admin/dm/doc/edit/1` 完成实际操作验证，确认编号 1、2 验证成功。
 - 用户已在 `/admin/dm/doc/edit/1` 完成 Notion 风格增强（斜杠命令、划词悬浮菜单、表格快捷操作条、Callout 提示块与任务列表）验证，确认编号 3 验证成功。
+- 用户已完成系统公告、系统新闻弹窗及文档编辑页回归验证，确认编号 5 验证成功。
