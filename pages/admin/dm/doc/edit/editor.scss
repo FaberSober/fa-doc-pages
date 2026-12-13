@@ -34,6 +34,91 @@
   overflow: hidden;
 }
 
+.doc-editor-header {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--fa-query-area-height);
+  padding: 4px 16px;
+  background: var(--fa-bg-color, transparent);
+  border-bottom: 1px solid var(--fa-border-color);
+}
+
+.doc-editor-header-left {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.doc-editor-crumb-doc {
+  flex: none;
+  color: var(--fa-subtitle-color, var(--fa-text-color-light100));
+  white-space: nowrap;
+}
+
+.doc-editor-crumb-sep {
+  flex: none;
+  color: var(--fa-border-color);
+}
+
+.doc-editor-crumb-chapter {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fa-text-color);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-editor-save-badge {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &.is-saved {
+    color: #10b981;
+    background: color-mix(in srgb, #10b981 14%, transparent);
+  }
+
+  &.is-dirty {
+    color: #f59e0b;
+    background: color-mix(in srgb, #f59e0b 14%, transparent);
+  }
+
+  &.is-saving {
+    color: var(--primary-color, #1677ff);
+    background: color-mix(in srgb, var(--primary-color, #1677ff) 14%, transparent);
+  }
+}
+
+.doc-editor-header-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+}
+
+.doc-editor-stage {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
 .doc-editor-body {
   position: relative;
   display: flex;
@@ -45,6 +130,81 @@
   background: var(--fa-bg-color, transparent);
 }
 
+.doc-editor-outline {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  width: 192px;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  overflow-y: auto;
+  background: var(--fa-bg-color-container, transparent);
+  border-left: 1px solid var(--fa-border-color);
+}
+
+.doc-editor-outline-title {
+  color: var(--fa-subtitle-color, var(--fa-text-color-light100));
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.doc-editor-outline-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 1px solid var(--fa-border-color);
+}
+
+.doc-editor-outline-item {
+  width: 100%;
+  padding: 3px 0;
+  overflow: hidden;
+  color: var(--fa-subtitle-color, var(--fa-text-color-light100));
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  transition: color .15s ease;
+
+  &:hover {
+    color: var(--fa-text-color);
+  }
+
+  &.is-level-3 {
+    padding-left: 10px;
+    font-size: 11px;
+  }
+
+  &.is-level-4 {
+    padding-left: 18px;
+    font-size: 11px;
+  }
+
+  &.is-active {
+    color: var(--primary-color, #1677ff);
+    font-weight: 500;
+  }
+}
+
+.doc-editor-outline-empty {
+  color: var(--fa-subtitle-color, var(--fa-text-color-light100));
+  font-size: 12px;
+}
+
+@container (max-width: 820px) {
+  .doc-editor-outline {
+    display: none;
+  }
+}
+
 .doc-editor-page .doc-editor-body {
   .tox-tinymce {
     border: 0;
@@ -54,25 +214,34 @@
   .tox .tox-editor-header {
     box-sizing: border-box;
     padding: 0;
+    background: color-mix(in srgb, var(--fa-bg-grey) 45%, var(--fa-bg-color));
     border-bottom: 1px solid var(--fa-border-color);
     box-shadow: none;
   }
 
-  .tox .tox-editor-header,
   .tox .tox-toolbar-overlord,
   .tox .tox-toolbar,
   .tox .tox-toolbar__primary,
-  .tox .tox-toolbar__overflow,
+  .tox .tox-toolbar__overflow {
+    color: var(--fa-text-color);
+    background: transparent;
+  }
+
+  .tox .tox-editor-header,
   .tox .tox-statusbar {
     color: var(--fa-text-color);
     background: var(--fa-bg-color);
   }
 
+  .tox .tox-editor-header {
+    background: color-mix(in srgb, var(--fa-bg-grey) 45%, var(--fa-bg-color));
+  }
+
   .tox .tox-toolbar__primary {
     box-sizing: border-box;
     align-items: center;
-    min-height: calc(var(--fa-query-area-height) - 1px);
-    padding: 0 4px;
+    min-height: 38px;
+    padding: 4px 10px;
   }
 
   .tox .tox-toolbar__group {
@@ -81,10 +250,23 @@
   }
 
   .tox .tox-tbtn {
-    height: 28px;
+    height: 26px;
     margin: 0 1px;
     color: var(--fa-text-color);
     border-radius: 4px;
+  }
+
+  .tox .tox-tbtn--bespoke {
+    height: 26px;
+    padding: 0 6px;
+    font-size: 12px;
+    background: var(--fa-bg-color);
+    border: 1px solid var(--fa-border-color);
+    border-radius: 4px;
+
+    &:hover {
+      background: var(--fa-bg-grey);
+    }
   }
 
   .tox .tox-tbtn svg {
@@ -106,6 +288,9 @@
   }
 
   .tox .tox-statusbar {
+    height: 28px;
+    padding: 0 12px;
+    font-size: 12px;
     border-top: 1px solid var(--fa-border-color);
   }
 
