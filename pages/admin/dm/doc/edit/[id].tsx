@@ -26,6 +26,7 @@ export default function DocEditorPage() {
   const tinymceEditorRef = useRef<any>(null)
 
   const hasChangeRef = useRef(false) // 是否有内容更新，关闭浏览器之前做提醒判断
+  const isHydratingRef = useRef(false) // 正在向编辑器回填章节初始内容
   const saveBaselineRef = useRef<Dm.DocChapterDetail|undefined>(undefined) // 当前章节的保存基线
 
   const [doc, setDoc] = useState<Dm.Doc>()
@@ -95,6 +96,7 @@ export default function DocEditorPage() {
 
     // 切换章节之前，先等待当前章节内容保存完成
     await handleSave();
+    isHydratingRef.current = true
     setHtml('')
 
     setDocChapter(data);
@@ -108,6 +110,12 @@ export default function DocEditorPage() {
     setHeadings([])
     setActiveHeadingIndex(0)
     setHtml(res.data.content)
+    requestAnimationFrame(() => {
+      if (tinymceEditorRef.current && saveBaselineRef.current && !hasChangeRef.current) {
+        saveBaselineRef.current.content = tinymceEditorRef.current.getContent();
+      }
+      isHydratingRef.current = false;
+    });
   }
 
   function onAfterDelItem(removedId: number) {
@@ -185,6 +193,7 @@ export default function DocEditorPage() {
   }
 
   function handleContentChange(v: any) {
+    if (isHydratingRef.current) return;
     const isDirty = v !== (saveBaselineRef.current?.content ?? '');
     hasChangeRef.current = isDirty;
     setSaveState(isDirty ? 'dirty' : 'saved');
@@ -432,7 +441,15 @@ export default function DocEditorPage() {
                             content_style,
                             setup: (editor: any) => {
                               tinymceEditorRef.current = editor;
-                              editor.on('init SetContent Change KeyUp Undo Redo NodeChange', () => {
+                              editor.on('init', () => {
+                                if (saveBaselineRef.current && !hasChangeRef.current) {
+                                  saveBaselineRef.current.content = editor.getContent();
+                                }
+                                isHydratingRef.current = false;
+                                setSaveState('saved');
+                                syncOutline(editor);
+                              });
+                              editor.on('SetContent Change KeyUp Undo Redo NodeChange', () => {
                                 syncOutline(editor);
                               });
                               editor.on('remove', () => {
