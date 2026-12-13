@@ -1,15 +1,17 @@
-import { BaseTiptap, type BaseTiptapHeading, type BaseTiptapRef, PageLoading, useApiLoading } from "@fa/ui";
+import { BaseTiptap, type BaseTiptapHeading, type BaseTiptapRef, DragModal, PageLoading, useApiLoading } from "@fa/ui";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOutlined, CheckCircleOutlined, CloudSyncOutlined, ExclamationCircleOutlined, EyeOutlined, HistoryOutlined, SaveOutlined } from '@ant-design/icons';
 import { useParams } from "react-router-dom";
 import { Button, Drawer, Empty, Space, Spin, Splitter, message } from "antd";
 import { FolderTree, useTreeData } from "@features/fa-admin-pages/components";
+import { FaRichHtmlImgPreview } from '@/components';
 import type { Dm } from "@/types";
 import { docApi, docChapterApi, docChapterDetailApi } from "@/services";
 import { DocLayout } from "@features/fa-doc-pages/layout";
 import { isNil } from "lodash";
 import DocChapterModal from "./modal/DocChapterModal";
 import DocChapterHisList from "./cube/DocChapterHisList";
+import '@features/fa-doc-pages/components/style/reader.scss';
 import './editor.scss';
 
 
@@ -27,6 +29,8 @@ export default function DocEditorPage() {
 
   const [doc, setDoc] = useState<Dm.Doc>()
   const [hisOpen, setHisOpen] = useState(false) // 历史版本Drawer open state
+  const [previewOpen, setPreviewOpen] = useState(false) // 预览弹窗 open state
+  const [previewHtml, setPreviewHtml] = useState('')
   const [docChapter, setDocChapter] = useState<Dm.DocChapter>();
   const [docChapterDetail, setDocChapterDetail] = useState<Dm.DocChapterDetail>();
   const [saveState, setSaveState] = useState<'saved' | 'dirty' | 'saving'>('saved');
@@ -165,11 +169,21 @@ export default function DocEditorPage() {
     });
   }
 
-  async function handlePreview() {
-    await handleSave();
-    if (doc?.id) {
-      window.open(`/admin/dm/doc/view/${doc.id}`, '_blank');
-    }
+  useEffect(() => {
+    if (!previewOpen) return;
+    const timer = window.setTimeout(() => {
+      if (window.Prism) {
+        window.Prism.highlightAll();
+      }
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [previewOpen, previewHtml]);
+
+  function handlePreview() {
+    if (!docChapterDetail) return;
+    const html = ref.current?.getContent() ?? docChapterDetail.content ?? '';
+    setPreviewHtml(html);
+    setPreviewOpen(true);
   }
 
   function handleRestore(his:Dm.DocChapterHisDetail) {
@@ -241,7 +255,8 @@ export default function DocEditorPage() {
                   <Button
                     size="small"
                     icon={<EyeOutlined />}
-                    onClick={() => void handlePreview()}
+                    disabled={!docChapterDetail}
+                    onClick={handlePreview}
                   >
                     预览
                   </Button>
@@ -316,6 +331,24 @@ export default function DocEditorPage() {
         <Drawer open={hisOpen} onClose={() => setHisOpen(false)} size={900} title="查看历史版本">
           {docChapter && hisOpen && <DocChapterHisList chapterId={docChapter.id} onRestoreTo={handleRestore} />}
         </Drawer>
+
+        <DragModal
+          title={docChapter ? `预览 - ${docChapter.name}` : '内容预览'}
+          open={previewOpen}
+          onCancel={() => setPreviewOpen(false)}
+          footer={null}
+          width={920}
+          destroyOnHidden
+        >
+          <div className="doc-editor-preview-body">
+            <article
+              id="fa-doc-editor-preview"
+              className="doc-reader-article line-numbers"
+              dangerouslySetInnerHTML={{ __html: previewHtml }}
+            />
+            <FaRichHtmlImgPreview domId="fa-doc-editor-preview" />
+          </div>
+        </DragModal>
 
         <DocChapterModal
           title={editingChapter ? '编辑章节' : '新增章节'}

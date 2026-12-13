@@ -205,6 +205,13 @@
   }
 }
 
+.doc-editor-preview-body {
+  max-height: 70vh;
+  padding: 8px 12px;
+  overflow-y: auto;
+  color: var(--fa-text-color);
+}
+
 .doc-editor-empty {
   display: grid;
   flex: 1;
