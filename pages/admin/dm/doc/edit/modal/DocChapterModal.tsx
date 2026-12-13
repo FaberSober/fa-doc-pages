@@ -4,7 +4,7 @@ import { get } from 'lodash';
 import { Form, Input, Typography } from 'antd';
 import { DragModal, type DragModalProps, FaUtils, useApiLoading } from '@fa/ui';
 import { docChapterApi as api } from '@/services';
-import type { Admin } from '@/types';
+import type { Dm } from '@/types';
 import {DocChapterCascade} from "@features/fa-doc-pages/components";
 import {DocLayoutContext} from "@features/fa-doc-pages/layout/doc/DocLayout";
 import './DocChapterModal.scss';
@@ -15,18 +15,19 @@ const serviceName = '章节';
 interface IProps extends DragModalProps {
   parentId?: number;
   title?: string;
-  record?: Admin.Dict;
+  record?: Dm.DocChapter;
   fetchFinish?: (r?: any) => void;
 }
 
 /**
  * Tree数据新增、编辑弹框
  */
-export default function DocChapterModal({ children, parentId, title, record, ...props }: IProps) {
+export default function DocChapterModal({ children, parentId, title, record, open: propOpen, onCancel, fetchFinish, ...props }: IProps) {
   const [form] = Form.useForm();
 
   const {doc} = useContext(DocLayoutContext)
   const [open, setOpen] = useState(false);
+  const modalOpen = propOpen ?? open;
 
   /** 新增Item */
   function invokeInsertTask(params: any) {
@@ -34,8 +35,8 @@ export default function DocChapterModal({ children, parentId, title, record, ...
       FaUtils.showResponse(res, `新增${serviceName}`);
       setOpen(false);
       // 保存成功后刷新章节树
-      if (props.fetchFinish) props.fetchFinish(params);
-      else if (props.onCancel) props.onCancel(params as any);
+      if (fetchFinish) fetchFinish(params);
+      else if (onCancel) onCancel(params as any);
     });
   }
 
@@ -45,8 +46,8 @@ export default function DocChapterModal({ children, parentId, title, record, ...
       FaUtils.showResponse(res, `更新${serviceName}`);
       setOpen(false);
       // 保存成功后刷新章节树
-      if (props.fetchFinish) props.fetchFinish(params);
-      else if (props.onCancel) props.onCancel(params as any);
+      if (fetchFinish) fetchFinish(params);
+      else if (onCancel) onCancel(params as any);
     });
   }
 
@@ -75,8 +76,10 @@ export default function DocChapterModal({ children, parentId, title, record, ...
   }
 
   useEffect(() => {
-    form.setFieldsValue(getInitialValues());
-  }, [props.open]);
+    if (modalOpen) {
+      form.setFieldsValue(getInitialValues());
+    }
+  }, [modalOpen, record, parentId]);
 
   const loading = useApiLoading([api.getUrl('save'), api.getUrl('update')]);
   return (
@@ -89,13 +92,16 @@ export default function DocChapterModal({ children, parentId, title, record, ...
       })}
       <DragModal
         title={<span className="doc-chapter-modal-title"><FileTextOutlined aria-hidden />{title || (record ? '编辑章节' : '新增章节')}</span>}
-        open={open}
         onOk={() => form.submit()}
         confirmLoading={loading}
-        onCancel={() => setOpen(false)}
         width={520}
         okText={record ? '保存修改' : '创建章节'}
         {...props}
+        open={modalOpen}
+        onCancel={(e) => {
+          setOpen(false);
+          onCancel?.(e);
+        }}
         rootClassName={`doc-chapter-modal ${props.rootClassName || ''}`}
       >
         <Form form={form} layout="vertical" onFinish={onFinish}>

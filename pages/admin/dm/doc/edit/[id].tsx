@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { BaseTinyMCE, FaFlexRestLayout, PageLoading, ThemeLayoutContext, useApiLoading } from "@fa/ui";
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOutlined } from '@ant-design/icons';
 import { useParams } from "react-router-dom";
-import { Drawer, Empty, Spin, Splitter, Typography, theme } from "antd";
-import { BaseTinyMCE, BaseTree, FaFlexRestLayout, PageLoading, useApiLoading } from "@fa/ui";
+import { Drawer, Empty, Space, Spin, Splitter, theme } from "antd";
+import { FolderTree, useTreeData } from "@features/fa-admin-pages/components";
 import type { Dm } from "@/types";
 import { docApi, docChapterApi, docChapterDetailApi } from "@/services";
 import { DocLayout } from "@features/fa-doc-pages/layout";
@@ -20,6 +21,7 @@ import './editor.scss';
 export default function DocEditorPage() {
   const {id} = useParams()
   const {token} = theme.useToken()
+  const {themeDark} = useContext(ThemeLayoutContext)
   const ref = useRef<any>()
 
   const hasChangeRef = useRef(false) // 是否有内容更新，关闭浏览器之前做提醒判断
@@ -29,6 +31,18 @@ export default function DocEditorPage() {
   const [hisOpen, setHisOpen] = useState(false) // 历史版本Drawer open state
   const [docChapter, setDocChapter] = useState<Dm.DocChapter>();
   const [docChapterDetail, setDocChapterDetail] = useState<Dm.DocChapterDetail>();
+  const [editor, setEditor] = useState<{ parentId: number } | { record: Dm.DocChapter }>();
+  const editingChapter = editor && 'record' in editor ? editor.record : undefined;
+
+  const chapterTreeApi = useMemo(
+    () => ({
+      allTree: () => docChapterApi.getTree({ query: { docId: id } }),
+      remove: (chapterId: number) => docChapterApi.remove(chapterId),
+      changePos: (changes: any) => docChapterApi.changePos(changes),
+    }),
+    [id],
+  );
+  const chapterTree = useTreeData<Dm.DocChapter, number>(chapterTreeApi);
 
   const loading = useApiLoading(docApi.getUrl(`getMineById/${id}`))
   const fetching = useApiLoading(docChapterDetailApi.getUrl('getOrCreateById'))
@@ -44,6 +58,15 @@ export default function DocEditorPage() {
   }, [id])
 
   useEffect(() => {
+    if (!chapterTree.loading && docChapter && !chapterTree.list.some((item) => item.id === docChapter.id)) {
+      setDocChapter(undefined);
+      setDocChapterDetail(undefined);
+      saveBaselineRef.current = undefined;
+      hasChangeRef.current = false;
+    }
+  }, [chapterTree.loading, chapterTree.list, docChapter]);
+
+  useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!hasChangeRef.current) return undefined;
       e.preventDefault(); // For Safari
@@ -54,14 +77,16 @@ export default function DocEditorPage() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [])
 
-  async function onTreeSelect(keys: any[], event: any) {
-    if (keys.length === 0) return;
+  async function onSelectChapter(chapterId?: number) {
+    if (chapterId === undefined || chapterId === docChapter?.id) return;
+
+    const data = chapterTree.list.find((item) => item.id === chapterId);
+    if (!data) return;
 
     // 切换章节之前，先等待当前章节内容保存完成
     await handleSave();
     setHtml('')
 
-    const data: Dm.DocChapter = event.node.sourceData
     setDocChapter(data);
     // 查询章节详情
     const res = await docChapterDetailApi.getOrCreateById(data.id)
@@ -71,11 +96,17 @@ export default function DocEditorPage() {
     setHtml(res.data.content)
   }
 
-  function onAfterDelItem() {
+  function onAfterDelItem(removedId: number) {
+    if (removedId !== docChapter?.id) return;
     setDocChapter(undefined);
-    setDocChapterDetail(undefined)
-    saveBaselineRef.current = undefined
-    hasChangeRef.current = false
+    setDocChapterDetail(undefined);
+    saveBaselineRef.current = undefined;
+    hasChangeRef.current = false;
+  }
+
+  function onChapterSaved() {
+    setEditor(undefined);
+    void chapterTree.reload();
   }
 
   function setHtml(html: string) {
@@ -118,19 +149,24 @@ export default function DocEditorPage() {
   if (loading) return <PageLoading />
   if (doc === undefined) return <Empty description="文档不存在或无访问权限"/>
 
+  const rootStyles = typeof window !== 'undefined' ? getComputedStyle(document.documentElement) : undefined;
+  const editorBg = rootStyles?.getPropertyValue('--fa-bg-color').trim() || (themeDark ? '#141414' : '#ffffff');
+  const editorText = rootStyles?.getPropertyValue('--fa-text-color').trim() || (themeDark ? 'rgba(255, 255, 255, 0.85)' : 'rgba(0, 0, 0, 0.88)');
+  const editorBorder = rootStyles?.getPropertyValue('--fa-border-color').trim() || token.colorBorderSecondary;
+  const editorFillAlter = rootStyles?.getPropertyValue('--fa-bg-grey').trim() || token.colorFillAlter;
+
   const content_style = `
-    html { background: ${token.colorBgLayout}; }
+    html { background: ${editorBg}; }
     body {
       box-sizing: border-box;
-      width: calc(100% - 24px);
-      max-width: 860px;
-      min-height: calc(100vh - 24px);
-      margin: 12px auto;
-      padding: 24px 32px;
-      color: ${token.colorText};
-      background: ${token.colorBgContainer};
-      border: 1px solid ${token.colorBorderSecondary};
-      border-radius: 10px;
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      padding: 12px 16px;
+      color: ${editorText};
+      background: ${editorBg};
+      border: 0;
+      border-radius: 0;
       font-family: "Microsoft YaHei", "Helvetica Neue", "PingFang SC", sans-serif;
       font-size: 14px;
       line-height: 1.75;
@@ -144,12 +180,12 @@ export default function DocEditorPage() {
     }
     .mce-content-body table th, .mce-content-body table td {
       padding: 6px 10px;
-      border: 1px solid ${token.colorBorderSecondary};
+      border: 1px solid ${editorBorder};
       vertical-align: top;
       line-height: 1.6;
     }
     .mce-content-body table th, .mce-content-body table thead td {
-      background: ${token.colorFillAlter};
+      background: ${editorFillAlter};
       font-weight: 600;
       text-align: left;
     }
@@ -160,40 +196,32 @@ export default function DocEditorPage() {
 
   return (
     <DocLayout doc={doc}>
-      <div className="fa-full-content doc-editor-page" aria-busy={fetching}>
+      <div className="doc-editor-page" aria-busy={fetching}>
         <Splitter className="doc-editor-layout">
           {/* 左侧面板 */}
-          <Splitter.Panel defaultSize={240} min={220} max={400} collapsible>
-            <aside className="doc-editor-sidebar">
-              <div className="doc-editor-sidebar-heading">
-                <BookOutlined aria-hidden />
-                <Typography.Text strong>文档目录</Typography.Text>
-              </div>
-            <BaseTree
-              className="doc-editor-tree"
-              bodyStyle={{ flex: 1, minHeight: 0, height: 'auto' }}
-              // showRoot
-              rootName="全部"
-              showOprBtn
-              onSelect={onTreeSelect}
-              onAfterDelItem={onAfterDelItem}
-              // 自定义配置
-              serviceName="章节"
-              ServiceModal={DocChapterModal}
-              serviceApi={{
-                ...docChapterApi,
-                allTree: () => docChapterApi.getTree({query: {docId: id}})
-              }}
-              selectedKeys={docChapter ? [docChapter.id] : []}
-              showTips
-              tips="右键可新增、编辑或删除章节"
-              extraEffectArgs={[id]}
-            />
+          <Splitter.Panel defaultSize={268} min={240} max="50%" collapsible style={{ overflow: 'hidden' }}>
+            <aside className="doc-editor-sidebar" aria-label="文档目录">
+              <FolderTree
+                title={
+                  <Space size={6}>
+                    <BookOutlined style={{ color: 'var(--primary-color, #1677ff)' }} />
+                    文档目录
+                  </Space>
+                }
+                tree={chapterTree}
+                value={docChapter?.id}
+                onChange={onSelectChapter}
+                itemLabel="章节"
+                showTreeControls
+                onCreate={(parentId) => setEditor({ parentId: Number(parentId) })}
+                onEdit={(record) => setEditor({ record })}
+                onRemoved={onAfterDelItem}
+              />
             </aside>
           </Splitter.Panel>
 
           {/* 右侧编辑面板 */}
-          <Splitter.Panel>
+          <Splitter.Panel style={{ overflow: 'hidden' }}>
             <main className="doc-editor-workspace">
               <section className="doc-editor-body" aria-label="章节编辑区">
             {docChapterDetail && (
@@ -248,6 +276,16 @@ export default function DocEditorPage() {
         <Drawer open={hisOpen} onClose={() => setHisOpen(false)} size={900} title="查看历史版本">
           {docChapter && hisOpen && <DocChapterHisList chapterId={docChapter.id} onRestoreTo={handleRestore} />}
         </Drawer>
+
+        <DocChapterModal
+          title={editingChapter ? '编辑章节' : '新增章节'}
+          open={Boolean(editor)}
+          parentId={editor && 'parentId' in editor ? editor.parentId : undefined}
+          record={editingChapter}
+          onCancel={() => setEditor(undefined)}
+          fetchFinish={onChapterSaved}
+          destroyOnHidden
+        />
       </div>
     </DocLayout>
   )

@@ -1,59 +1,27 @@
 .doc-editor-page {
-  box-sizing: border-box;
-  padding: 12px;
-  background: var(--fa-bg-grey);
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--fa-bg-color, transparent);
+}
+
+.doc-editor-layout,
+.doc-editor-sidebar {
+  height: 100%;
 }
 
 .doc-editor-layout {
-  > .ant-splitter-panel {
-    overflow: hidden;
-  }
-
   > .ant-splitter-bar {
-    opacity: 0;
-    transition: opacity .15s ease;
+    z-index: 2;
 
-    &:hover,
-    &:active,
-    &:focus-within {
-      opacity: 1;
+    > .ant-splitter-bar-dragger::before {
+      width: 1px;
     }
   }
 }
 
 .doc-editor-sidebar {
-  display: flex;
-  height: 100%;
-  min-height: 0;
-  flex-direction: column;
-  margin-right: 6px;
-  overflow: hidden;
-  background: var(--fa-bg-color);
-  border: 1px solid var(--fa-border-color);
-  border-radius: 10px;
-}
-
-.doc-editor-sidebar-heading {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  align-items: center;
-  padding: 12px;
-  border-bottom: 1px solid var(--fa-border-color);
-
-  .anticon {
-    color: var(--primary-color);
-  }
-}
-
-.doc-editor-tree .contextMenu {
-  --contexify-menu-bgColor: var(--fa-bg-color);
-  --contexify-separator-color: var(--fa-border-color);
-  --contexify-item-color: var(--fa-text-color);
-  --contexify-activeItem-color: var(--fa-text-color);
-  --contexify-activeItem-bgColor: var(--fa-hover-bg);
-
-  border: 1px solid var(--fa-border-color);
+  background: var(--fa-bg-color-container, transparent);
 }
 
 .doc-editor-workspace {
@@ -63,7 +31,7 @@
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  padding-left: 6px;
+  overflow: hidden;
 }
 
 .doc-editor-body {
@@ -74,9 +42,7 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  background: var(--fa-bg-color);
-  border: 1px solid var(--fa-border-color);
-  border-radius: 10px;
+  background: var(--fa-bg-color, transparent);
 }
 
 .doc-editor-page .doc-editor-body {
@@ -86,6 +52,8 @@
   }
 
   .tox .tox-editor-header {
+    box-sizing: border-box;
+    padding: 0;
     border-bottom: 1px solid var(--fa-border-color);
     box-shadow: none;
   }
@@ -100,13 +68,23 @@
     background: var(--fa-bg-color);
   }
 
+  .tox .tox-toolbar__primary {
+    box-sizing: border-box;
+    align-items: center;
+    min-height: calc(var(--fa-query-area-height) - 1px);
+    padding: 0 4px;
+  }
+
   .tox .tox-toolbar__group {
+    padding: 0 4px;
     border-color: var(--fa-border-color);
   }
 
   .tox .tox-tbtn {
+    height: 28px;
+    margin: 0 1px;
     color: var(--fa-text-color);
-    border-radius: 6px;
+    border-radius: 4px;
   }
 
   .tox .tox-tbtn svg {
@@ -131,6 +109,10 @@
     border-top: 1px solid var(--fa-border-color);
   }
 
+  .tox .tox-edit-area__iframe {
+    background-color: var(--fa-bg-color);
+  }
+
   .tox .tox-statusbar__path-item,
   .tox .tox-statusbar__wordcount {
     color: var(--fa-text-color-light100);
@@ -147,12 +129,12 @@
 .doc-editor-loading {
   position: absolute;
   z-index: 20;
-  inset: 12px;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: wait;
   background: color-mix(in srgb, var(--fa-bg-grey) 70%, transparent);
-  border-radius: 10px;
+  border-radius: 0;
 }
 
