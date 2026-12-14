@@ -1,3 +1,4 @@
+import { highlightCode } from '@features/fa-admin-pages/components/localPlugins';
 import {useEffect, useMemo, useState} from 'react';
 import {AlignLeftOutlined, BookOutlined} from '@ant-design/icons';
 import {useParams} from "react-router-dom";
@@ -70,9 +71,7 @@ export default function DocReaderPage() {
       setDocChapterDetail(res.data)
       // 代码高亮
       setTimeout(() => {
-        if (window.Prism) {
-          window.Prism.highlightAll()
-        }
+        void highlightCode();
       }, 100)
     })
   }

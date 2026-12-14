@@ -1,3 +1,4 @@
+import { highlightCode } from '@features/fa-admin-pages/components/localPlugins';
 import React, {useContext, useEffect, useState} from 'react';
 import {useNavigate, useParams} from "react-router-dom";
 import type {Dm} from "@features/fa-doc-pages/types";
@@ -95,9 +96,7 @@ export default function index() {
       setDocChapterDetail(res.data)
       // 代码高亮
       setTimeout(() => {
-        if (window.Prism) {
-          window.Prism.highlightAll()
-        }
+        void highlightCode();
       }, 100)
     })
   }

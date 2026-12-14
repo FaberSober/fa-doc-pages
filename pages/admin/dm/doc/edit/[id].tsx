@@ -1,3 +1,4 @@
+import { highlightCode } from '@features/fa-admin-pages/components/localPlugins';
 import { BaseTiptap, type BaseTiptapHeading, type BaseTiptapRef, DragModal, PageLoading, useApiLoading } from "@fa/ui";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOutlined, CheckCircleOutlined, CloudSyncOutlined, ExclamationCircleOutlined, EyeOutlined, HistoryOutlined, SaveOutlined } from '@ant-design/icons';
@@ -172,9 +173,7 @@ export default function DocEditorPage() {
   useEffect(() => {
     if (!previewOpen) return;
     const timer = window.setTimeout(() => {
-      if (window.Prism) {
-        window.Prism.highlightAll();
-      }
+      void highlightCode();
     }, 50);
     return () => window.clearTimeout(timer);
   }, [previewOpen, previewHtml]);

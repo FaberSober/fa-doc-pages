@@ -1,3 +1,4 @@
+import { highlightCode } from '@features/fa-admin-pages/components/localPlugins';
 import React, {useEffect} from 'react';
 import {ReloadOutlined} from '@ant-design/icons';
 import {Button, Drawer, Form, Input, Space} from 'antd';
@@ -46,9 +47,7 @@ export default function DocChapterHisList({chapterId, onRestoreTo}: DocChapterHi
       show(res.data)
       // 代码高亮
       setTimeout(() => {
-        if (window.Prism) {
-          window.Prism.highlightAll()
-        }
+        void highlightCode();
       }, 100)
     })
   }
