@@ -1,0 +1,27 @@
+{
+  "name": "@fa/doc-pages",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "peerDependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@fa/ui": "workspace:*",
+    "antd": "^6.7.3",
+    "lodash": "^4.18.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@ant-design/icons": "6.3.4",
+    "@fa/ui": "workspace:*",
+    "@types/lodash": "4.17.28",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "antd": "6.7.3",
+    "lodash": "4.18.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "7.18.7"
+  }
+}
