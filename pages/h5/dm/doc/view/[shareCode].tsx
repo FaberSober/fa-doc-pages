@@ -3,7 +3,7 @@ import {useNavigate, useParams} from "react-router-dom";
 import type {Dm} from "@features/fa-doc-pages/types";
 import {docApi, docChapterApi, docChapterDetailApi} from "@features/fa-doc-pages/services";
 import { Button, Drawer, Empty, FloatButton, Switch } from "antd";
-import {Helmet} from 'react-helmet-async';
+import PageTitle from '@features/fa-admin-pages/components/PageTitle';
 import { BaseTree, FaUtils, PageLoading, ThemeLayoutContext, useApiLoading, useQs } from "@fa/ui";
 import type { Fa } from "@fa/ui";
 import {DocLayout} from "@features/fa-doc-pages/layout";
@@ -111,7 +111,7 @@ export default function index() {
 
   return (
     <DocLayout doc={doc}>
-      <Helmet title={`${doc.name} | ${systemConfig.title}`}/>
+      <PageTitle name={doc.name} site={systemConfig.title} />
       <div className="fa-full-content fa-flex-column">
         <div className="fa-flex-row-center fa-relative fa-border-b fa-p4">
           <Button onClick={() => setChapterOpen(true)} icon={<OrderedListOutlined />} />

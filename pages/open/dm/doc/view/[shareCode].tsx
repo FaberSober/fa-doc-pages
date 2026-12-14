@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { Dm } from "@/types";
 import { docApi, docChapterApi, docChapterDetailApi } from "@/services";
 import { Empty, FloatButton, Splitter, Switch } from "antd";
-import { Helmet } from 'react-helmet-async';
+import PageTitle from '@features/fa-admin-pages/components/PageTitle';
 import { BaseTree, FaFlexRestLayout, FaUtils, PageLoading, ThemeLayoutContext, useApiLoading, useQs } from "@fa/ui";
 import type { Fa } from "@fa/ui";
 import { DocLayout } from "@features/fa-doc-pages/layout";
@@ -117,7 +117,7 @@ export default function PublicDocReaderPage() {
 
   return (
     <DocLayout doc={doc}>
-      <Helmet title={`${doc.name} | ${systemConfig.title}`} />
+      <PageTitle name={doc.name} site={systemConfig.title} />
 
       <div className="fa-full-content doc-reader-page doc-public-page">
         <header className="doc-public-header">
