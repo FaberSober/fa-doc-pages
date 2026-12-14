@@ -11,7 +11,6 @@ import {ConfigLayoutContext} from "@features/fa-admin-pages/layout";
 import {isNil} from "lodash";
 import { FaRichHtmlImgPreview, FaToc } from '@/components'
 import {AlignRightOutlined, OrderedListOutlined} from "@ant-design/icons";
-import {isMobile} from "react-device-detect";
 import '@features/fa-doc-pages/components/style/docview.scss'
 import {DocFooterInfo, DocFooterNav} from "@features/fa-doc-pages/components";
 
@@ -43,7 +42,7 @@ export default function index() {
   const loading = useApiLoading(docApi.getUrl(`outGetByShareCode/${shareCode}`))
 
   useEffect(() => {
-    if (!isMobile) {
+    if (!FaUtils.isMobile()) {
       let url = `/open/dm/doc/view/${shareCode}`
       if (search && search.chapter && !Number.isNaN(search.chapter)) {
         url += `?chapter=${search.chapter}`

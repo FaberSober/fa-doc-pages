@@ -11,7 +11,6 @@ import { DocLayout } from "@features/fa-doc-pages/layout";
 import { ConfigLayoutContext } from "@/layout";
 import { isNil } from "lodash";
 import { FaToc, FaRichHtmlImgPreview } from '@/components'
-import { isMobile } from "react-device-detect";
 import { DocFooterNav } from "@features/fa-doc-pages/components";
 import '@features/fa-doc-pages/components/style/reader.scss'
 
@@ -41,7 +40,7 @@ export default function PublicDocReaderPage() {
   const loading = useApiLoading(docApi.getUrl(`outGetByShareCode/${shareCode}`))
 
   useEffect(() => {
-    if (isMobile) {
+    if (FaUtils.isMobile()) {
       let url = `/h5/dm/doc/view/${shareCode}`
       if (search && search.chapter && !Number.isNaN(search.chapter)) {
         url += `?chapter=${search.chapter}`
