@@ -3,6 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "faAdmin": {
+    "order": 20
+  },
   "peerDependencies": {
     "@ant-design/icons": "^6.3.4",
     "@fa/ui": "workspace:*",
