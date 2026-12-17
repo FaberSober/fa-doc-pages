@@ -6,6 +6,7 @@ import type { Fa } from '@fa/ui';
 import { docApi as api, docUserApi, fileSaveApi } from '@/services';
 import type {Dm} from '@/types';
 import {MenuLayoutContext} from '@/layout';
+import DocSearchModal from '../modal/DocSearchModal';
 import DocModal from '../modal/DocModal';
 import DocUserList from "./DocUserList";
 
@@ -33,8 +34,8 @@ export default function DocListMain({queryApi}: DocListMainProps) {
 
   const [handleDelete] = useDelete<number>(api.remove, fetchPageList, serviceName)
 
-  function handleOpenBookView(r: Dm.Doc) {
-    const url = `/admin/dm/doc/view/${r.id}`
+  function handleOpenBookView(r: Pick<Dm.Doc, 'id' | 'name'>, chapterId?: number) {
+    const url = `/admin/dm/doc/view/${r.id}${chapterId ? '?chapter=' + chapterId : ''}`
     addTab({
       key: url,
       path: url,
@@ -162,6 +163,7 @@ export default function DocListMain({queryApi}: DocListMainProps) {
         topBtns={
           <Space wrap>
             <DocModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList}/>
+            <DocSearchModal onOpen={hit => handleOpenBookView({ id: hit.docId, name: hit.docName }, hit.chapterId)} />
             <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
           </Space>
         }

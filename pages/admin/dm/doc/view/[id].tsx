@@ -1,7 +1,7 @@
 import { highlightCode } from '@features/fa-admin-pages/components/localPlugins';
 import {useEffect, useMemo, useState} from 'react';
 import {AlignLeftOutlined, BookOutlined} from '@ant-design/icons';
-import {useParams} from "react-router-dom";
+import {useParams, useSearchParams} from "react-router-dom";
 import type {Dm} from "@features/fa-doc-pages/types";
 import {docApi, docChapterApi, docChapterDetailApi} from "@features/fa-doc-pages/services";
 import {Empty, FloatButton, Splitter, Tag} from "antd";
@@ -21,6 +21,8 @@ import '@features/fa-doc-pages/components/style/reader.scss'
  */
 export default function DocReaderPage() {
   const {id} = useParams()
+  const [params] = useSearchParams()
+  const initialChapter = Number(params.get('chapter'))
 
   const [doc, setDoc] = useState<Dm.Doc>()
   const [docChapter, setDocChapter] = useState<Dm.DocChapter>();
@@ -46,14 +48,14 @@ export default function DocReaderPage() {
     docApi.getMineById(Number(id)).then(res => {
       setDoc(res.data)
 
-      // 首章按章节 sort 升序打开，与公开页/H5 保持一致
-      docChapterApi.page({ pageSize: 1, query: { docId: res.data.id, parentId: 0 }, sorter: 'sort ASC' }).then(res1 => {
+      const query = initialChapter ? { docId: res.data.id, id: initialChapter } : { docId: res.data.id, parentId: 0 }
+      docChapterApi.page({ pageSize: 1, query, sorter: 'sort ASC' }).then(res1 => {
         if (res1.data && res1.data.rows && res1.data.rows[0]) {
           handleClickDocChapter(res1.data.rows[0])
         }
       })
     })
-  }, [id])
+  }, [id, initialChapter])
 
   function onSelectChapter(chapterId?: number) {
     if (chapterId === undefined || chapterId === docChapter?.id) return;

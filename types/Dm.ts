@@ -2,6 +2,24 @@ import type { Fa } from '@fa/ui';
 import type { Admin } from '@/types';
 
 namespace Dm {
+  export interface DocSearchQuery {
+    keyword: string;
+    scope: 'ALL' | 'DOC' | 'CHAPTER' | 'CONTENT';
+    newest: boolean;
+    current: number;
+    pageSize: number;
+  }
+
+  export interface DocSearchHit {
+    docId: number;
+    docName: string;
+    chapterId?: number;
+    chapterName?: string;
+    path?: string;
+    summary?: string;
+    updatedAt: string;
+  }
+
 
   /** DOC-文档 */
   export interface Doc extends Fa.BaseDelEntity {
