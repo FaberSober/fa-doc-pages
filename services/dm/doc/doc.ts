@@ -7,6 +7,9 @@ class Api extends BaseApi<Dm.Doc, number> {
 
   search = (params: Dm.DocSearchQuery): Promise<Fa.Ret<Fa.Page<Dm.DocSearchHit>>> => this.post('search', params);
 
+  outSearch = (shareCode: string, params: Dm.DocSearchQuery): Promise<Fa.Ret<Fa.Page<Dm.DocSearchHit>>> =>
+    this.post(`outSearch/${encodeURIComponent(shareCode)}`, params);
+
   /** 分页获取 */
   pageMine = (params: Fa.BasePageProps): Promise<Fa.Ret<Fa.Page<Dm.Doc>>> => this.post('pageMine', params);
 

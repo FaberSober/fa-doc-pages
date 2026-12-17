@@ -3,6 +3,7 @@ import type { Admin } from '@/types';
 
 namespace Dm {
   export interface DocSearchQuery {
+    docId?: number;
     keyword: string;
     scope: 'ALL' | 'DOC' | 'CHAPTER' | 'CONTENT';
     newest: boolean;

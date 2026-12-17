@@ -1,18 +1,20 @@
 import { highlightCode } from '@features/fa-admin-pages/components/localPlugins';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AlignLeftOutlined, BookOutlined } from '@ant-design/icons';
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { Dm } from "@/types";
 import { docApi, docChapterApi, docChapterDetailApi } from "@/services";
-import { Empty, FloatButton, Splitter, Switch } from "antd";
+import { Button, Empty, FloatButton, Splitter, Switch } from "antd";
 import PageTitle from '@features/fa-admin-pages/components/PageTitle';
-import { BaseTree, FaFlexRestLayout, FaUtils, PageLoading, ThemeLayoutContext, useApiLoading, useQs } from "@fa/ui";
+import { BaseTree, FaUtils, findTreePath, PageLoading, ThemeLayoutContext, type ThemeLayoutContextProps } from "@fa/ui";
 import type { Fa } from "@fa/ui";
 import { DocLayout } from "@features/fa-doc-pages/layout";
 import { ConfigLayoutContext } from "@/layout";
 import { isNil } from "lodash";
 import { FaToc, FaRichHtmlImgPreview } from '@/components'
 import { DocFooterNav } from "@features/fa-doc-pages/components";
+import ReaderSearch from '@features/fa-doc-pages/components/reader/ReaderSearch';
+import ChapterMatches from '@features/fa-doc-pages/components/reader/ChapterMatches';
 import '@features/fa-doc-pages/components/style/reader.scss'
 
 
@@ -23,91 +25,77 @@ import '@features/fa-doc-pages/components/style/reader.scss'
  * @date 2023/6/30 17:06
  */
 export default function PublicDocReaderPage() {
-  const { themeDark, setThemeDark } = useContext(ThemeLayoutContext);
+  const { shareCode } = useParams();
+  return shareCode ? <SharedReader key={shareCode} shareCode={shareCode} /> : null;
+}
 
-  const refTree = useRef<any>()
-  const {shareCode} = useParams()
-  const search = useQs();
-
+function SharedReader({ shareCode }: { shareCode: string }) {
+  const { themeDark, setThemeDark } = useContext<ThemeLayoutContextProps>(ThemeLayoutContext);
+  const { systemConfig } = useContext(ConfigLayoutContext);
+  const refTree = useRef<{ expandKeys: (id: number) => void }>(null);
+  const [params, setParams] = useSearchParams();
+  const chapter = Number(params.get('chapter'));
   const navigate = useNavigate();
-  const {systemConfig} = useContext(ConfigLayoutContext)
-
-  const [doc, setDoc] = useState<Dm.Doc>()
-  const [docChapter, setDocChapter] = useState<Dm.DocChapter>();
-  const [docChapterDetail, setDocChapterDetail] = useState<Dm.DocChapterDetail>();
-  // 复用左侧目录已加载的章节树，避免章节导航重复请求
+  const [doc, setDoc] = useState<Dm.Doc | null>();
   const [chapterTree, setChapterTree] = useState<Fa.TreeNode<Dm.DocChapter>[]>();
-
-  const loading = useApiLoading(docApi.getUrl(`outGetByShareCode/${shareCode}`))
+  const [detail, setDetail] = useState<Dm.DocChapterDetail>();
+  const [keyword, setKeyword] = useState('');
+  const [focusVersion, setFocusVersion] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (FaUtils.isMobile()) {
-      let url = `/h5/dm/doc/view/${shareCode}`
-      if (search && search.chapter && !Number.isNaN(search.chapter)) {
-        url += `?chapter=${search.chapter}`
-      }
-      navigate(url)
+      navigate(`/h5/dm/doc/view/${shareCode}${window.location.search}`, { replace: true });
       return;
     }
+    docApi.outGetByShareCode(shareCode).then(res => setDoc(res.data)).catch(() => setDoc(null));
+  }, [shareCode]);
 
-    setDoc(undefined)
-    setDocChapter(undefined)
-    setDocChapterDetail(undefined)
+  // 目录与搜索结果共用 URL 中的章节，前进、后退时也保持同步。
+  const docChapter = useMemo(() => chapter
+    ? findTreePath(chapterTree, node => node.id === chapter).at(-1)?.sourceData
+    : chapterTree?.[0]?.sourceData, [chapterTree, chapter]);
+  const chapterId = docChapter?.id;
+  const docChapterDetail = detail?.id === chapterId ? detail : undefined;
 
-    docApi.outGetByShareCode(shareCode!).then(res => {
-      setDoc(res.data)
+  useEffect(() => {
+    setDetail(undefined);
+    setReady(false);
+    setFailed(false);
+    if (!chapterId) return;
+    refTree.current?.expandKeys(chapterId);
+    let active = true;
+    docChapterDetailApi.outGetById(shareCode, chapterId).then(res => {
+      if (active) setDetail(res.data);
+    }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
+  }, [shareCode, chapterId, retry]);
 
-      if (search && search.chapter && !Number.isNaN(search.chapter)) {
-        docChapterApi.outGetById(shareCode!, Number(search.chapter)).then(res => {
-          setDocChapter(res.data)
-          getDocChapterDetail(res.data.id)
-          // 初始打开，展开对应的Tree节点
-          setTimeout(() => {
-            if (refTree.current) {
-              refTree.current.expandKeys(res.data.id)
-            }
-          }, 300)
-        })
-      } else {
-        docChapterApi.outPage(shareCode!, { pageSize: 1, query: { parentId: 0 }, sorter: 'sort ASC' }).then(res1 => {
-          if (res1.data && res1.data.rows && res1.data.rows[0]) {
-            setDocChapter(res1.data.rows[0])
-            getDocChapterDetail(res1.data.rows[0].id)
-          }
-        })
-      }
-    })
-  }, [shareCode])
+  useEffect(() => {
+    if (!docChapterDetail) return;
+    document.getElementById('fa-doc-div')?.scrollTo(0, 0);
+    let active = true;
+    highlightCode().then(() => { if (active) setReady(true); });
+    return () => { active = false; };
+  }, [docChapterDetail]);
 
-  function onTreeSelect(keys: any[], event: any) {
-    if (keys.length === 0) return;
-    handleClickDocChapter(event.node.sourceData);
-  }
-
-  function handleClickDocChapter(chapter: Dm.DocChapter) {
-    setDocChapter(chapter);
-    // 查询章节详情
-    getDocChapterDetail(chapter.id)
-    navigate(window.location.pathname + "?chapter=" + chapter.id)
-    // 展开Tree对应的节点
-    if (refTree.current) {
-      refTree.current.expandKeys(chapter.id)
+  function selectChapter(id: number) {
+    if (chapterId === id) {
+      refTree.current?.expandKeys(id);
+      setFocusVersion(v => v + 1);
     }
+    if (chapter !== id) setParams({ chapter: String(id) });
   }
 
-  // 查询章节详情
-  function getDocChapterDetail(chapterId: number) {
-    docChapterDetailApi.outGetById(shareCode!, chapterId).then(res => {
-      FaUtils.scrollToTop(document.getElementById('fa-doc-div')!)
-      setDocChapterDetail(res.data)
-      // 代码高亮
-      setTimeout(() => {
-        void highlightCode();
-      }, 100)
-    })
-  }
+  const article = useMemo(() => docChapterDetail && (
+    <article className="doc-reader-article line-numbers" id={`fa-doc-main-${docChapterDetail.id}`}
+      dangerouslySetInnerHTML={{ __html: docChapterDetail.content }} />
+  ), [docChapterDetail]);
 
-  if (loading) return <PageLoading />
   if (isNil(systemConfig)) return <PageLoading />
 
   if (doc === undefined) return <PageLoading />
@@ -127,27 +115,28 @@ export default function PublicDocReaderPage() {
 
         <div className="doc-public-body">
           <Splitter className="doc-reader-layout">
-            <Splitter.Panel defaultSize={232} min={200} max={340}>
+            <Splitter.Panel defaultSize={268} min={240} max={340}>
               <aside className="doc-reader-sidebar" aria-label="文档目录">
                 <div className="doc-reader-identity"><h2>章节目录</h2></div>
-                <FaFlexRestLayout>
+                <ReaderSearch shareCode={shareCode} chapterId={chapterId} onSelect={selectChapter} onKeyword={setKeyword} />
+                <div className="doc-reader-tree-wrap">
                   <BaseTree
                     ref={refTree}
                     rootName="全部"
                     showOprBtn={false}
                     showTopBtn={false}
-                    onSelect={onTreeSelect}
+                    onSelect={(keys: number[]) => { if (keys.length) selectChapter(Number(keys[0])); }}
                     onGetTree={setChapterTree}
                     serviceName="章节"
                     serviceApi={{
                       ...docChapterApi,
-                      allTree: () => docChapterApi.outGetTree(shareCode!)
+                      allTree: () => docChapterApi.outGetTree(shareCode)
                     }}
                     selectedKeys={docChapter ? [docChapter.id] : []}
                     draggable={false}
                     extraEffectArgs={[shareCode]}
                   />
-                </FaFlexRestLayout>
+                </div>
 
                 <dl className="doc-reader-meta">
                   <div><dt>创建者</dt><dd title={doc.crtName}>{doc.crtName || '—'}</dd></div>
@@ -159,18 +148,22 @@ export default function PublicDocReaderPage() {
             <Splitter.Panel>
               <main className="doc-reader-workspace">
                 <div className="doc-reader-content">
-                  <div id="fa-doc-div" className="doc-reader-scroll">
-                    <div className="doc-reader-paper">
-                      {docChapter ? (
-                        <>
-                          <header className="doc-reader-chapter-header"><h1 id="fa-doc-title">{docChapter.name}</h1></header>
-                          {docChapterDetail && (
+                  <div className="doc-reader-main">
+                    {docChapter && (
+                      <header className="doc-reader-chapter-header">
+                        <h1 id="fa-doc-title" title={docChapter.name}>{docChapter.name}</h1>
+                        {keyword && ready && docChapterDetail && <ChapterMatches key={focusVersion}
+                          articleId={`fa-doc-main-${docChapterDetail.id}`} keyword={keyword} />}
+                      </header>
+                    )}
+                    <div id="fa-doc-div" className="doc-reader-scroll">
+                      <div className="doc-reader-paper">
+                        {docChapter ? (
+                          failed ? <Empty description="章节加载失败">
+                            <Button onClick={() => setRetry(v => v + 1)}>重试</Button>
+                          </Empty> : docChapterDetail && (
                             <>
-                              <article
-                                className="doc-reader-article line-numbers"
-                                id={`fa-doc-main-${docChapterDetail.id}`}
-                                dangerouslySetInnerHTML={{__html: docChapterDetail.content}}
-                              />
+                              {article}
                               <footer className="doc-public-update">
                                 <span>{docChapterDetail.updName || '—'}</span>
                                 <span>更新于 {docChapterDetail.updTime || '—'}</span>
@@ -181,13 +174,13 @@ export default function PublicDocReaderPage() {
                                   docChapterId={docChapter.id}
                                   chapterTree={chapterTree}
                                   parentChapterTree
-                                  onClickItem={handleClickDocChapter}
+                                  onClickItem={item => selectChapter(item.id)}
                                 />
                               </nav>
                             </>
-                          )}
-                        </>
-                      ) : <div className="doc-reader-empty"><Empty description="请选择左侧章节开始阅读" /></div>}
+                          )
+                        ) : <div className="doc-reader-empty"><Empty description="请选择左侧章节开始阅读" /></div>}
+                      </div>
                     </div>
                   </div>
                   <aside className="doc-reader-toc" aria-label="本页目录">

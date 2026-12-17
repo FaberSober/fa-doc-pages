@@ -490,7 +490,7 @@
 .doc-public-header {
   display: flex;
   flex: none;
-  height: 56px;
+  height: 44px;
   gap: 12px;
   align-items: center;
   padding: 0 16px;
@@ -529,4 +529,91 @@
   margin-top: 24px;
   color: var(--fa-text-color-light100);
   font-size: 12px;
+}
+
+.doc-reader-search {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--fa-border-color);
+}
+
+.doc-reader-results {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+
+  + .fa-folder-tree-body,
+  + .doc-reader-tree-wrap { display: none; }
+
+  > .ant-pagination,
+  > .ant-spin {
+    align-self: center;
+    margin-block: 8px;
+  }
+}
+
+.doc-reader-results-list {
+  flex: 1;
+  overflow: auto;
+
+  button {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--fa-border-color);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    outline-offset: -2px;
+
+    &:hover { background: var(--fa-bg-grey); }
+    &[aria-current="true"] {
+      background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+      box-shadow: inset 3px 0 var(--primary-color);
+    }
+
+    small, span {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      color: var(--fa-text-color-light100);
+      font-size: 12px;
+    }
+
+    small { -webkit-line-clamp: 1; }
+  }
+}
+
+.doc-reader-results-list mark,
+.doc-reader-article mark.doc-reader-match {
+  padding: 0;
+  background: #ffe58f;
+  color: #442d00;
+  border-radius: 2px;
+
+  &.is-current {
+    background: var(--primary-color, #1677ff);
+    color: #fff;
+  }
+}
+
+.doc-reader-match-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  gap: 4px;
+  padding-left: 6px;
+  color: var(--fa-text-color-light100);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
